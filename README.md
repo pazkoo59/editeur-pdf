@@ -1,6 +1,6 @@
-# Éditeur PDF — © PC Productions
+# Éditeur PDF 1.3 — © PC Productions
 
-Modifier un PDF comme un document : **textes, images, pages, signature, filigrane, OCR (reconnaissance de texte sur les scans)**.
+Modifier un PDF comme un document : **textes, images, pages, signature, filigrane, formulaires (zones, cases, choix unique, total calculé), OCR (version extension)**.
 Tout se passe sur votre ordinateur, **rien n'est envoyé sur Internet**.
 
 ## Téléchargements
@@ -23,7 +23,7 @@ Décompressez, allez sur `chrome://extensions`, activez le **Mode développeur**
 ## Fonctions
 Corriger un texte (police, taille, couleur, gras, alignement) · déplacer / redimensionner /
 pivoter images et traits · remplacer une image · rechercher-remplacer avec surlignage ·
-signature · filigrane · effacer une zone (scans) · pages (réordonner, pivoter, supprimer,
+signature · filigrane · formulaires à remplir à l'écran ou à imprimer (zones de texte, cases à cocher, choix unique, total calculé automatiquement) · OCR des scans (extension) · effacer une zone (scans) · pages (réordonner, pivoter, supprimer,
 dupliquer, extraire, insérer) · protéger par mot de passe · imprimer.
 
 ---
