@@ -1,6 +1,6 @@
 # Éditeur PDF — © PC Productions
 
-Modifier un PDF comme un document : **textes, images, pages, signature, filigrane**.
+Modifier un PDF comme un document : **textes, images, pages, signature, filigrane, OCR (reconnaissance de texte sur les scans)**.
 Tout se passe sur votre ordinateur, **rien n'est envoyé sur Internet**.
 
 ## Téléchargements
