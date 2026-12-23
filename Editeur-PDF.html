@@ -76,7 +76,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 @media(max-width:1000px){main{grid-template-columns:0 minmax(0,1fr) 230px}#thumbs{display:none}header .lbl{display:none}#find{right:240px}}
 .ver{font-weight:400;font-size:12px;opacity:.75;margin-left:4px;padding:1px 6px;border:1px solid #ffffff55;border-radius:9px;vertical-align:2px}
 </style></head><body>
-<header><b>Éditeur PDF <span class="ver">v1.13</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
+<header><b>Éditeur PDF <span class="ver">v1.14</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
 <div id="bar"></div>
 <main><aside id="thumbs"><div id="tl"></div><div id="tb"></div></aside>
 <div style="position:relative;min-height:0;display:grid"><div id="view" tabindex="-1"></div>
@@ -103,7 +103,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 <h3>Ajouter</h3><ul><li>Texte, rectangle, ellipse, ligne, flèche, crayon, surligneur</li><li>Signature (tracée ou importée), mémorisée sur ce PC</li><li>Filigrane (BROUILLON, CONFIDENTIEL…)</li><li>Formulaires : zones de texte, cases de valeur (bonne réponse = sa valeur, mauvaise = 0), choix unique, total calculé automatiquement</li><li>Reconnaissance de texte (OCR) des scans — version extension</li><li>Effacer une zone et écrire par-dessus (documents scannés)</li></ul>
 <h3>Pages</h3><ul><li>Réordonner, pivoter, supprimer, dupliquer, extraire</li><li>Insérer un autre PDF ou des images, remplir un formulaire</li></ul>
 <h3>Enregistrer</h3><ul><li>Enregistrer, Enregistrer sous, imprimer</li><li>Protéger par mot de passe, ou retirer la protection d'un PDF</li></ul>
-<p class="cp">Version 1.13 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
+<p class="cp">Version 1.14 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
 <form method="dialog" class="row" style="margin-top:4px"><button class="b pri" value="ok">Fermer</button></form></dialog>
 <dialog id="sd"><h2>Signature</h2><div id="slh"><div class="hint">Mes signatures</div><div id="sl"></div></div><div class="hint" style="margin-bottom:6px">Signe avec la souris, le doigt ou un stylet</div><canvas id="sc" width="1250" height="500"></canvas>
 <div class="ln"><button type="button" data-ink="#12295e" class="on" aria-label="Encre bleue"></button><button type="button" data-ink="#111111" aria-label="Encre noire"></button><button type="button" class="b" id="scl">Effacer</button><span class="sp"></span><button type="button" class="b" id="sim">Importer une photo de signature</button></div>
@@ -4255,8 +4255,8 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
     }, 0) * size2;
     for (let i of pages2) {
       let res = this.resources(i), [W2, H] = this.size(i), nm = this.addRes(res, "Font", ref), gs = this.gs(res, opacity, "Multiply"), a = angle * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), body = "", one = (cx, cy) => {
-        let x = cx - ca * tw / 2 + sa * size2 * 0.35, y = cy - sa * tw / 2 - ca * size2 * 0.35;
-        return `q ${[ca, sa, -sa, ca, x, y].map((v) => v.toFixed(3)).join(" ")} cm BT /${nm} ${size2} Tf ${rgb.map((v) => v.toFixed(3)).join(" ")} rg (${esc}) Tj ET Q `;
+        let x = cx - ca * tw / 2 + sa * size2 * 0.35, y = cy + sa * tw / 2 + ca * size2 * 0.35;
+        return `q ${[ca, -sa, -sa, -ca, x, y].map((v) => v.toFixed(3)).join(" ")} cm BT /${nm} ${size2} Tf ${rgb.map((v) => v.toFixed(3)).join(" ")} rg (${esc}) Tj ET Q `;
       };
       if (tile) {
         let step = Math.max(tw, size2) * 1.7, sv = size2 * 2.6;
