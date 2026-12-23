@@ -76,7 +76,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 @media(max-width:1000px){main{grid-template-columns:0 minmax(0,1fr) 230px}#thumbs{display:none}header .lbl{display:none}#find{right:240px}}
 .ver{font-weight:400;font-size:12px;opacity:.75;margin-left:4px;padding:1px 6px;border:1px solid #ffffff55;border-radius:9px;vertical-align:2px}
 </style></head><body>
-<header><b>Éditeur PDF <span class="ver">v1.9</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
+<header><b>Éditeur PDF <span class="ver">v1.10</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
 <div id="bar"></div>
 <main><aside id="thumbs"><div id="tl"></div><div id="tb"></div></aside>
 <div style="position:relative;min-height:0;display:grid"><div id="view" tabindex="-1"></div>
@@ -103,7 +103,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 <h3>Ajouter</h3><ul><li>Texte, rectangle, ellipse, ligne, flèche, crayon, surligneur</li><li>Signature (tracée ou importée), mémorisée sur ce PC</li><li>Filigrane (BROUILLON, CONFIDENTIEL…)</li><li>Formulaires : zones de texte, cases de valeur (bonne réponse = sa valeur, mauvaise = 0), choix unique, total calculé automatiquement</li><li>Reconnaissance de texte (OCR) des scans — version extension</li><li>Effacer une zone et écrire par-dessus (documents scannés)</li></ul>
 <h3>Pages</h3><ul><li>Réordonner, pivoter, supprimer, dupliquer, extraire</li><li>Insérer un autre PDF ou des images, remplir un formulaire</li></ul>
 <h3>Enregistrer</h3><ul><li>Enregistrer, Enregistrer sous, imprimer</li><li>Protéger par mot de passe, ou retirer la protection d'un PDF</li></ul>
-<p class="cp">Version 1.9 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
+<p class="cp">Version 1.10 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
 <form method="dialog" class="row" style="margin-top:4px"><button class="b pri" value="ok">Fermer</button></form></dialog>
 <dialog id="sd"><h2>Signature</h2><div id="slh"><div class="hint">Mes signatures</div><div id="sl"></div></div><div class="hint" style="margin-bottom:6px">Signe avec la souris, le doigt ou un stylet</div><canvas id="sc" width="1250" height="500"></canvas>
 <div class="ln"><button type="button" data-ink="#12295e" class="on" aria-label="Encre bleue"></button><button type="button" data-ink="#111111" aria-label="Encre noire"></button><button type="button" class="b" id="scl">Effacer</button><span class="sp"></span><button type="button" class="b" id="sim">Importer une photo de signature</button></div>
@@ -4629,7 +4629,7 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
     }
   }
   sumJS(L) {
-    return `var t=0,L=${JSON.stringify(L)};for(var i=0;i<L.length;i++){var f=this.getField(L[i]);var v=f?parseFloat(String(f.value).replace(/_[0-9]+$/,"").replace(",",".")):0;if(!isNaN(v))t+=v;}event.value=Math.round(t*100)/100;`;
+    return `var t=0,g={},L=${JSON.stringify(L)};for(var i=0;i<L.length;i++){var f=this.getField(L[i]);var v=f?parseFloat(String(f.value).replace(/_[0-9]+$/,"").replace(",",".")):0;if(isNaN(v))continue;var m=L[i].match(/^(Question [0-9]+) [a-z]$/);if(m)g[m[1]]=(g[m[1]]||0)+v;else t+=v;}for(var k in g)if(g[k]>0)t+=g[k];event.value=Math.round(t*100)/100;`;
   }
   nextQuestion() {
     return this.fieldNames().reduce((m, f) => Math.max(m, +(/^Question ?0*(\d+)/.exec(f.name)?.[1] || 0)), 0) + 1;
@@ -4641,14 +4641,14 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
       draw && missing.push(...L.missing);
       let vs = L.glyphs.map((g) => g.v), us = L.glyphs.map((g) => g.u + g.adv * g.size);
       return { top: Math.min(...vs), bot: Math.max(...vs), right: Math.max(...us) - u };
-    }, head = (q.num ? `Question ${nq} : ` : "") + q.text.trim(), ans = q.ans.filter((a) => a.t.trim()), good = ans.filter((a) => a.ok).length, m = put(head, !0, x, y, width, !dry), cy = m.bot + sz * 0.9, wmax = Math.max(...ans.map((a) => put(a.t.trim(), !1, x, y, 1e4).right)), cols = [4, 3, 2].find((c) => ans.length >= c && ans.length % c === 0 && wmax + sz * 2.6 <= width / c) || ([2].find((c) => ans.length > 2 && wmax + sz * 2.6 <= width / c) || 1), cw = width / cols, box = sz * 1.15, names = [], left = Math.round(q.pts * 100), used = 0;
+    }, head = (q.num ? `Question ${nq} : ` : "") + q.text.trim(), ans = q.ans.filter((a) => a.t.trim()), good = ans.filter((a) => a.ok).length, m = put(head, !0, x, y, width, !dry), cy = m.bot + sz * 0.9, wmax = Math.max(...ans.map((a) => put(a.t.trim(), !1, x, y, 1e4).right)), cols = [4, 3, 2].find((c) => ans.length >= c && ans.length % c === 0 && wmax + sz * 2.6 <= width / c) || ([2].find((c) => ans.length > 2 && wmax + sz * 2.6 <= width / c) || 1), cw = width / cols, box = sz * 1.15, names = [], left = Math.round(q.pts * 100), used = 0, bad = ans.length - good, badLeft = left;
     for (let r = 0; r < ans.length; r += cols) {
       let bot = cy;
       ans.slice(r, r + cols).forEach((a, c) => {
         let u = x + 6 + c * cw, t = put(a.t.trim(), !1, u + box + 6, cy, cw - box - 14, !dry), mid2 = t.top - sz * 0.36;
         if (bot = Math.max(bot, t.bot), dry) return;
         let pts = 0;
-        a.ok && (used++, pts = used === good ? left : Math.floor(q.pts * 100 / good), left -= pts);
+        a.ok && (used++, pts = used === good ? left : Math.floor(q.pts * 100 / good), left -= pts), !a.ok && q.neg && good > 1 && (pts = -Math.ceil(badLeft / bad), badLeft += pts, bad--);
         let rc = [u, mid2 - box / 2, u + box, mid2 + box / 2], v = String(pts / 100);
         names.push(good > 1 ? this.addField(i, rc, { type: "check", name: `Question ${nq} ${String.fromCharCode(97 + r + c)}`, value: v }) : this.addField(i, rc, { type: "radio", group: `Question ${nq}`, value: v }));
       }), cy = bot + sz * 0.75;
@@ -4797,7 +4797,12 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
         let o = w.getObject(), src = o.get("PESum");
         if (!src.isArray()) continue;
         let t = 0;
-        for (let k = 0; k < src.length; k++) t += val(src.get(k).asString());
+        let gq = {};
+        for (let k = 0; k < src.length; k++) {
+          let n2 = src.get(k).asString(), m = /^(Question \d+) [a-z]$/.exec(n2);
+          m ? gq[m[1]] = (gq[m[1]] || 0) + val(n2) : t += val(n2);
+        }
+        for (let v of Object.values(gq)) t += Math.max(0, v);
         let txt = (Math.round(t * 100) / 100).toString().replace(".", ",");
         w.getValue() !== txt && (w.setTextValue(txt), w.update(), changed = !0);
       }
@@ -5368,7 +5373,7 @@ function badges() {
           t = D.resultLock() ? "Σ 🔒" : "Σ", cls = " s";
         else if (w.type === "checkbox" || w.type === "radiobutton") {
           let ex = D.getExport(w) || "0", v = parseFloat(ex.replace(/_\d+$/, "")) || 0;
-          t = v > 0 ? "+" + String(v).replace(".", ",") : "0", cls = v > 0 ? " ok" : " ko";
+          t = v > 0 ? "+" + String(v).replace(".", ",") : v < 0 ? "−" + String(-v).replace(".", ",") : "0", cls = v > 0 ? " ok" : " ko";
         } else continue;
         let e = el("div", "vb" + cls, p.ov);
         e.textContent = t, w.sum ? e.style.left = (w.bbox[2] - p.x) * zoom + 5 + "px" : (e.style.left = (w.bbox[0] - p.x) * zoom - 3 + "px", e.style.transform = "translateX(-100%)"), e.style.top = ((w.bbox[1] + w.bbox[3]) / 2 - p.y) * zoom - 8.5 + "px";
@@ -5675,7 +5680,7 @@ function valuePick(S, el2, cur2, onSet) {
   let i = el2("input", "", S);
   i.type = "number", i.min = "0", i.step = "0.5", i.value = cur2, i.placeholder = "Autre valeur", i.style.marginTop = "6px", i.onchange = () => onSet(i.value === "" ? "1" : i.value);
 }
-var newQ = (n2 = 4) => ({ text: "", ans: Array.from({ length: n2 }, () => ({ t: "", ok: !1 })), pts: 1, num: !0 }), qm = newQ(), qPos = [], lastQ = () => {
+var newQ = (n2 = 4) => ({ text: "", ans: Array.from({ length: n2 }, () => ({ t: "", ok: !1 })), pts: 1, num: !0, neg: !1 }), qm = newQ(), qPos = [], lastQ = () => {
   for (; qPos.length && (qPos.at(-1).d !== D || qPos.at(-1).hp > hp || qPos.at(-1).i >= D.count()); ) qPos.pop();
   return qPos.at(-1);
 };
@@ -5702,8 +5707,8 @@ function placeQ(i, x, y, auto) {
     R = D.addQuestion(i, x, y, qm), D.recalc();
   })) return;
   qPos.push({ d: D, hp, i, x, y: R.bottom });
-  let pts = qm.pts, num = qm.num;
-  qm = newQ(qm.ans.length), qm.pts = pts, qm.num = num, more && scrollTo(i), ui(), $("side").querySelector("textarea")?.focus(), toast(R.missing.length ? `Caractères impossibles à écrire : ${[...new Set(R.missing)].join(" ")}` : "Question ajoutée. Tape la suivante, puis « Ajouter à la suite ».");
+  let pts = qm.pts, num = qm.num, neg = qm.neg;
+  qm = newQ(qm.ans.length), qm.pts = pts, qm.num = num, qm.neg = neg, more && scrollTo(i), ui(), $("side").querySelector("textarea")?.focus(), toast(R.missing.length ? `Caractères impossibles à écrire : ${[...new Set(R.missing)].join(" ")}` : "Question ajoutée. Tape la suivante, puis « Ajouter à la suite ».");
 }
 function nextQ() {
   let l = lastQ();
@@ -5734,8 +5739,14 @@ function qPanel(S, B, lab, hint) {
   l.style.cssText = "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin-top:12px", n2.type = "checkbox", n2.checked = qm.num, n2.onchange = () => {
     qm.num = n2.checked, ui();
   }, l.append("Écrire « Question n : »");
+  if (good > 1) {
+    let l2 = el("label", "", S), n3 = el("input", "", l2);
+    l2.style.cssText = l.style.cssText, n3.type = "checkbox", n3.checked = qm.neg, n3.onchange = () => {
+      qm.neg = n3.checked, ui();
+    }, l2.append("Une mauvaise case retire des points");
+  }
   let c2 = el("div", "col", S);
-  B(c2, "Ajouter à la suite", nextQ, "pri"), hint((good > 1 ? "Plusieurs bonnes réponses : l'élève aura des cases à cocher, et les points sont partagés entre les bonnes. " : "") + "Ou clique sur la page à l'endroit voulu. Le « Total calculé », s'il existe, compte la question tout seul.");
+  B(c2, "Ajouter à la suite", nextQ, "pri"), hint((good > 1 ? "Plusieurs bonnes réponses : l'élève aura des cases à cocher, et les points sont partagés entre les bonnes. " + (qm.neg ? "Tout cocher donne 0, et une question ne descend jamais sous 0. " : "") : "") + "Ou clique sur la page à l'endroit voulu. Le « Total calculé », s'il existe, compte la question tout seul.");
 }
 function addFieldAt(g, r) {
   let f = opt.field, t = f.type, small = t === "check" || t === "radio";
