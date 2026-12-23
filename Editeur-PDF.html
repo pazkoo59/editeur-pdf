@@ -76,7 +76,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 @media(max-width:1000px){main{grid-template-columns:0 minmax(0,1fr) 230px}#thumbs{display:none}header .lbl{display:none}#find{right:240px}}
 .ver{font-weight:400;font-size:12px;opacity:.75;margin-left:4px;padding:1px 6px;border:1px solid #ffffff55;border-radius:9px;vertical-align:2px}
 </style></head><body>
-<header><b>Éditeur PDF <span class="ver">v1.11</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
+<header><b>Éditeur PDF <span class="ver">v1.12</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
 <div id="bar"></div>
 <main><aside id="thumbs"><div id="tl"></div><div id="tb"></div></aside>
 <div style="position:relative;min-height:0;display:grid"><div id="view" tabindex="-1"></div>
@@ -103,7 +103,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 <h3>Ajouter</h3><ul><li>Texte, rectangle, ellipse, ligne, flèche, crayon, surligneur</li><li>Signature (tracée ou importée), mémorisée sur ce PC</li><li>Filigrane (BROUILLON, CONFIDENTIEL…)</li><li>Formulaires : zones de texte, cases de valeur (bonne réponse = sa valeur, mauvaise = 0), choix unique, total calculé automatiquement</li><li>Reconnaissance de texte (OCR) des scans — version extension</li><li>Effacer une zone et écrire par-dessus (documents scannés)</li></ul>
 <h3>Pages</h3><ul><li>Réordonner, pivoter, supprimer, dupliquer, extraire</li><li>Insérer un autre PDF ou des images, remplir un formulaire</li></ul>
 <h3>Enregistrer</h3><ul><li>Enregistrer, Enregistrer sous, imprimer</li><li>Protéger par mot de passe, ou retirer la protection d'un PDF</li></ul>
-<p class="cp">Version 1.11 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
+<p class="cp">Version 1.12 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
 <form method="dialog" class="row" style="margin-top:4px"><button class="b pri" value="ok">Fermer</button></form></dialog>
 <dialog id="sd"><h2>Signature</h2><div id="slh"><div class="hint">Mes signatures</div><div id="sl"></div></div><div class="hint" style="margin-bottom:6px">Signe avec la souris, le doigt ou un stylet</div><canvas id="sc" width="1250" height="500"></canvas>
 <div class="ln"><button type="button" data-ink="#12295e" class="on" aria-label="Encre bleue"></button><button type="button" data-ink="#111111" aria-label="Encre noire"></button><button type="button" class="b" id="scl">Effacer</button><span class="sp"></span><button type="button" class="b" id="sim">Importer une photo de signature</button></div>
@@ -6415,15 +6415,26 @@ async function uncorr() {
   run(null, () => D.correct(!1)) && toast("Copie débloquée : les réponses sont modifiables, la note est de nouveau cachée.");
 }
 function pickCombo(o) {
-  let L = D.comboOpts(D.comboObj(o)), d = el("dialog", "", document.body);
-  el("p", "", d).textContent = o.name + " : choisis la réponse";
-  let c = el("div", "col", d);
-  L.forEach((q, k) => {
-    let b = el("button", "b" + (q.v === o.value ? " on" : ""), c);
-    b.textContent = k ? q.t : "(aucune réponse)", b.onclick = () => {
+  document.querySelector(".dd")?.close();
+  let L = D.comboOpts(D.comboObj(o)), p = pages[o.page], d = el("div", "dd", p.ov), [x0, y0, x1, y1] = o.bbox, stop = (e) => e.stopPropagation(), out = (e) => d.contains(e.target) || d.close();
+  d.close = () => {
+    d.remove(), document.removeEventListener("pointerdown", out, !0);
+  }, d.setAttribute("role", "listbox"), d.style.cssText = `position:absolute;z-index:30;cursor:default;background:#fff;border:1px solid #1f4e79;border-radius:0 0 6px 6px;box-shadow:0 6px 18px #0004;max-height:260px;overflow:auto;left:${(x0 - p.x) * zoom}px;top:${(y1 - p.y) * zoom}px;min-width:${(x1 - x0) * zoom}px`;
+  for (let t of ["pointerdown", "pointerup", "pointermove", "click", "dblclick"]) d.addEventListener(t, stop);
+  let bs = L.map((q, k) => {
+    let b = el("button", "", d), on = q.v === o.value, bg = (v) => b.style.background = v ? "#dbe9f6" : on ? "#eef4fa" : "#fff";
+    return b.setAttribute("role", "option"), b.textContent = q.t, b.style.cssText = `display:block;width:100%;border:0;text-align:left;white-space:nowrap;padding:${4 * zoom}px ${5 * zoom}px;font:${11 * zoom}px "Open Sans",sans-serif;color:${k ? "#000" : "#66717d"};outline:0`, bg(0), b.onpointerenter = () => b.focus({ preventScroll: !0 }), b.onfocus = () => bg(1), b.onblur = () => bg(0), b.onclick = () => {
       d.close(), run(o.page, () => D.setCombo(o, k));
-    };
-  }), d.onclose = () => d.remove(), d.onclick = (e) => e.target === d && d.close(), d.showModal();
+    }, b;
+  });
+  d.onkeydown = (e) => {
+    let k = bs.indexOf(document.activeElement);
+    e.key === "ArrowDown" ? bs[Math.min(bs.length - 1, k + 1)].focus() : e.key === "ArrowUp" ? bs[Math.max(0, k - 1)].focus() : (e.key === "Escape" || e.key === "Tab") && d.close(), e.stopPropagation(), e.key !== "Enter" && e.key !== " " && e.preventDefault();
+  };
+  let r = d.getBoundingClientRect(), vr = view.getBoundingClientRect();
+  r.bottom > vr.bottom && r.top - vr.top > r.height + (y1 - y0) * zoom && (d.style.top = (y0 - p.y) * zoom - r.height + "px"), setTimeout(() => {
+    d.isConnected && (document.addEventListener("pointerdown", out, !0), bs[Math.max(0, L.findIndex((q) => q.v === o.value))].focus({ preventScroll: !0 }));
+  }, 0);
 }
 async function widget(o) {
   if (o.btn) return corrCopy();
