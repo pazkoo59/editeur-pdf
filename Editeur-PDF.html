@@ -76,7 +76,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 @media(max-width:1000px){main{grid-template-columns:0 minmax(0,1fr) 230px}#thumbs{display:none}header .lbl{display:none}#find{right:240px}}
 .ver{font-weight:400;font-size:12px;opacity:.75;margin-left:4px;padding:1px 6px;border:1px solid #ffffff55;border-radius:9px;vertical-align:2px}
 </style></head><body>
-<header><b>Éditeur PDF <span class="ver">v1.14</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
+<header><b>Éditeur PDF <span class="ver">v1.15</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
 <div id="bar"></div>
 <main><aside id="thumbs"><div id="tl"></div><div id="tb"></div></aside>
 <div style="position:relative;min-height:0;display:grid"><div id="view" tabindex="-1"></div>
@@ -103,7 +103,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 <h3>Ajouter</h3><ul><li>Texte, rectangle, ellipse, ligne, flèche, crayon, surligneur</li><li>Signature (tracée ou importée), mémorisée sur ce PC</li><li>Filigrane (BROUILLON, CONFIDENTIEL…)</li><li>Formulaires : zones de texte, cases de valeur (bonne réponse = sa valeur, mauvaise = 0), choix unique, total calculé automatiquement</li><li>Reconnaissance de texte (OCR) des scans — version extension</li><li>Effacer une zone et écrire par-dessus (documents scannés)</li></ul>
 <h3>Pages</h3><ul><li>Réordonner, pivoter, supprimer, dupliquer, extraire</li><li>Insérer un autre PDF ou des images, remplir un formulaire</li></ul>
 <h3>Enregistrer</h3><ul><li>Enregistrer, Enregistrer sous, imprimer</li><li>Protéger par mot de passe, ou retirer la protection d'un PDF</li></ul>
-<p class="cp">Version 1.14 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
+<p class="cp">Version 1.15 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
 <form method="dialog" class="row" style="margin-top:4px"><button class="b pri" value="ok">Fermer</button></form></dialog>
 <dialog id="sd"><h2>Signature</h2><div id="slh"><div class="hint">Mes signatures</div><div id="sl"></div></div><div class="hint" style="margin-bottom:6px">Signe avec la souris, le doigt ou un stylet</div><canvas id="sc" width="1250" height="500"></canvas>
 <div class="ln"><button type="button" data-ink="#12295e" class="on" aria-label="Encre bleue"></button><button type="button" data-ink="#111111" aria-label="Encre noire"></button><button type="button" class="b" id="scl">Effacer</button><span class="sp"></span><button type="button" class="b" id="sim">Importer une photo de signature</button></div>
@@ -4876,24 +4876,49 @@ ${this.emit(res, gl, 0)}Q` : "");
         a.put("F", 2), a.put("PEBtn", N(kind)), a.put("MK", D2.newDictionary()), a.delete("BS"), fn(a, w, h);
       });
       fields.push(ref), this.reload(i);
-    }, done = parts.some((p) => p.kind === "flag" && p.w.getValue() === "1"), used = parts.filter((p) => p.kind === "lock").map((p) => p.w.getName()), pageN = btn.page;
+    }, done = parts.some((p) => p.kind === "flag" && p.w.getValue() === "1"), pageN = btn.page;
     parts.some((p) => p.kind === "flag") || extra(pageN, [20, 20, 30, 30], "flag", (a) => {
       a.put("FT", N("Tx")), a.put("Ff", 1), a.put("T", S("Fige")), a.put("V", S("")), a.put("DA", S("/Helv 8 Tf 0 g"));
     });
-    for (let i = 0, k = 1; i < this.count(); i++) {
-      if (parts.some((p) => p.kind === "lock" && p.page === i)) continue;
-      for (; used.includes("Verrou" + k); ) k++;
-      used.push("Verrou" + k);
-      let b = this.page(i).page.getBounds();
-      extra(i, [b[0], b[1], b[2], b[3]], "lock", (a, w, h) => {
-        let ap = D2.newDictionary();
-        ap.put("N", this.apStream(w, h, " ")), a.put("AP", ap), a.put("FT", N("Btn")), a.put("Ff", 65536), a.put("T", S("Verrou" + k)), a.put("H", N("N")), a.put("DA", S("/Helv 0 Tf 0 g"));
-      });
+    let POP = ["msg", "yes", "no"], drop = () => {
+      for (let i = 0; i < this.count(); i++) {
+        let ws = this.page(i).page.getWidgets(), k = ws.findIndex((w) => {
+          let b = w.getObject().get("PEBtn"), t = b.isName() ? b.asName() : "";
+          return t === "lock" || POP.includes(t) && i !== pageN;
+        });
+        if (k >= 0) return this.removeWidget({ page: i, index: k }), !0;
+      }
+    };
+    for (; drop(); ) ;
+    {
+      let bp = this.corrParts().find((p) => p.kind === "btn"), bb = bp.w.getBounds(), pb = this.page(pageN).page.getBounds(), W2 = Math.min(330, pb[2] - pb[0] - 16), H3 = 70, x0 = Math.max(pb[0] + 8, Math.min((bb[0] + bb[2] - W2) / 2, pb[2] - 8 - W2)), y0 = bb[3] + 5 + H3 <= pb[3] - 4 ? bb[3] + 5 : Math.max(pb[1] + 4, bb[1] - 5 - H3), have = this.corrParts(), R = { msg: [x0, y0, x0 + W2, y0 + H3], yes: [x0 + W2 / 2 - 104, y0 + 43, x0 + W2 / 2 - 4, y0 + 64], no: [x0 + W2 / 2 + 4, y0 + 43, x0 + W2 / 2 + 104, y0 + 64] };
+      for (let kind of POP) {
+        let old = have.find((p) => p.kind === kind);
+        if (old) {
+          let q = this.pdfRect(pageN, R[kind]), ra = D2.newArray();
+          q.forEach((v) => ra.push(+v.toFixed(2))), old.o.put("Rect", ra), this.reload(pageN);
+          continue;
+        }
+        extra(pageN, R[kind], kind, (a, w, h) => {
+          let col = (n2, L) => {
+            let c = D2.newArray();
+            L.forEach((v) => c.push(v)), a.get("MK").put(n2, c);
+          };
+          if (kind === "msg") {
+            a.put("FT", N("Tx")), a.put("Ff", 4097), a.put("T", S("CorrMsg")), a.put("V", S("")), a.put("DA", S("/Helv 10 Tf 0.13 0.13 0.13 rg")), a.put("Q", 1), col("BG", [1, 1, 1]), col("BC", [0.631, 0.114, 0.153]);
+            return;
+          }
+          let yes = kind === "yes", rgb = yes ? [0.631, 0.114, 0.153] : [0.35, 0.35, 0.35], txt = yes ? "Oui, corriger" : "Non", tw = yes ? 5.891 : 1.944, ap = D2.newDictionary(), d = D2.newDictionary(), bx = D2.newArray(), res = D2.newDictionary(), fo = D2.newDictionary();
+          a.put("FT", N("Btn")), a.put("Ff", 65536), a.put("T", S(yes ? "CorrOui" : "CorrNon")), a.put("H", N("P")), a.put("DA", S("/Helv 11 Tf 1 g")), a.get("MK").put("CA", S(txt)), col("BG", rgb);
+          [0, 0, w, h].forEach((v) => bx.push(v)), fo.put("HB", D2.addSimpleFont(new Font2("Helvetica-Bold"), "Latin")), res.put("Font", fo), d.put("Type", N("XObject")), d.put("Subtype", N("Form")), d.put("BBox", bx), d.put("Resources", res);
+          ap.put("N", D2.addStream(`${rgb.join(" ")} rg 0 0 ${w} ${h} re f BT /HB 11 Tf 1 g ${((w - 11 * tw) / 2).toFixed(2)} ${(h / 2 - 3.96).toFixed(2)} Td (${txt}) Tj ET`, d)), a.put("AP", ap);
+        });
+      }
     }
     for (let i = 0; i < this.count(); i++) {
       let an = this.page(i).page.getObject().get("Annots"), n2 = an.isArray() ? an.length : 0, L = [];
       for (let k = 0; k < n2; k++) L.push(an.get(k));
-      let isL = (x) => x.get("PEBtn").isName() && x.get("PEBtn").asName() === "lock", want = [...L.filter((x) => !isL(x)), ...L.filter(isL)];
+      let isL = (x) => x.get("PEBtn").isName() && POP.includes(x.get("PEBtn").asName()), want = [...L.filter((x) => !isL(x)), ...L.filter(isL)];
       if (want.every((x, k) => x === L[k])) continue;
       let arr = D2.newArray();
       want.forEach((x) => arr.push(x)), this.page(i).page.getObject().put("Annots", arr), this.reload(i);
@@ -4909,8 +4934,9 @@ ${this.emit(res, gl, 0)}Q` : "");
       for (let k = 0; k < src.length; k++) L.push(src.get(k).asString());
       sums.push(w.getName()), aa.put("C", act(this.sumJS(L))), o.put("AA", aa);
     }
-    let qs = this.fieldNames().filter((f) => f.obj.get("PECombo").isBoolean() || f.ft === "Btn" && f.obj.get("Kids").isArray()).map((f) => f.name), show = `for(var i=0;i<this.numFields;i++){var m=this.getNthFieldName(i);if(m=="Fige"||m=="Corriger"||m.indexOf("Verrou")==0)continue;try{this.getField(m).readonly=true;}catch(e){}}var T=${J(sums)};for(var j=0;j<T.length;j++)this.getField(T[j]).display=display.visible;var V=${J(used)};for(var k=0;k<V.length;k++)this.getField(V[k]).display=display.visible;this.getField("Corriger").display=display.hidden;`;
-    btn = this.corrParts().find((p) => p.kind === "btn"), btn.o.put("A", act(`var Q=${J(qs)},v=0;for(var i=0;i<Q.length;i++){var q=this.getField(Q[i]);var x=q?String(q.value):"";if(x==""||x=="Off"||x=="undefined")v++;}var r=app.alert((v>0?"Il reste "+v+" question(s) sans réponse.\\n":"")+"Corriger maintenant ? Les réponses ne pourront plus être changées.",2,2,"Corriger");if(r==4||r==1){this.getField("Fige").value="1";${show}}`));
+    let qs = this.fieldNames().filter((f) => f.obj.get("PECombo").isBoolean() || f.ft === "Btn" && f.obj.get("Kids").isArray()).map((f) => f.name), show = `for(var i=0;i<this.numFields;i++){var m=this.getNthFieldName(i);if(m=="Fige"||m=="Corriger")continue;try{this.getField(m).readonly=true;}catch(e){}}var T=${J(sums)};for(var j=0;j<T.length;j++)this.getField(T[j]).display=display.visible;this.getField("Corriger").display=display.hidden;`, pop = (v) => `var P=["CorrMsg","CorrOui","CorrNon"];for(var p=0;p<P.length;p++)this.getField(P[p]).display=display.${v};`;
+    btn = this.corrParts().find((p) => p.kind === "btn"), btn.o.put("A", act(`var Q=${J(qs)},v=0;for(var i=0;i<Q.length;i++){var q=this.getField(Q[i]);var x=q?String(q.value):"";if(x==""||x=="Off"||x=="undefined")v++;}this.getField("CorrMsg").value="\\r"+(v>0?"Il reste "+v+" question(s) sans réponse. ":"")+"Corriger maintenant ?\\rLes réponses ne pourront plus être changées.";${pop("visible")}`));
+    for (let p of this.corrParts()) p.kind === "yes" && p.o.put("A", act(`${pop("hidden")}this.getField("Fige").value="1";${show}`)), p.kind === "no" && p.o.put("A", act(pop("hidden")));
     let oa = act(`var g=this.getField("Fige");if(g&&String(g.value)=="1"){${show}}`);
     oa.put("PEBtn", N("open")), root.put("OpenAction", oa), this.showSums(done);
   }
@@ -4946,7 +4972,7 @@ ${this.emit(res, gl, 0)}Q` : "");
         let o = w.getObject(), k = o.get("PEBtn").isName() ? o.get("PEBtn").asName() : "";
         if (k === "flag") w.setTextValue(on ? "1" : ""), w.update();
         else if (k === "btn") o.put("F", on ? 2 : 4);
-        else if (k === "lock") o.put("F", on ? 4 : 2);
+        else if (k) o.put("F", 2);
         else if (!o.get("PESum").isArray()) {
           let q = o.get("Parent").isDictionary() ? o.get("Parent") : o, ff = q.get("Ff").isNumber() ? q.get("Ff").asNumber() : 0;
           q.put("Ff", on ? ff | 1 : ff & -2);
