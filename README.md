@@ -1,4 +1,4 @@
-# Éditeur PDF 1.3 — © PC Productions
+# Éditeur PDF 1.4 — © PC Productions
 
 Modifier un PDF comme un document : **textes, images, pages, signature, filigrane, formulaires (zones, cases, choix unique, total calculé), OCR (version extension)**.
 Tout se passe sur votre ordinateur, **rien n'est envoyé sur Internet**.
