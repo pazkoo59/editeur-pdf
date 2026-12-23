@@ -76,7 +76,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 @media(max-width:1000px){main{grid-template-columns:0 minmax(0,1fr) 230px}#thumbs{display:none}header .lbl{display:none}#find{right:240px}}
 .ver{font-weight:400;font-size:12px;opacity:.75;margin-left:4px;padding:1px 6px;border:1px solid #ffffff55;border-radius:9px;vertical-align:2px}
 </style></head><body>
-<header><b>Éditeur PDF <span class="ver">v1.10</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
+<header><b>Éditeur PDF <span class="ver">v1.11</span></b><button id="bOpen"></button><button id="bNew"></button><span id="fname"></span><button id="bAbout" title="À propos" aria-label="À propos">?</button><button id="bPrint"></button><button id="bSaveAs"></button><button id="bSave" class="main"></button></header>
 <div id="bar"></div>
 <main><aside id="thumbs"><div id="tl"></div><div id="tb"></div></aside>
 <div style="position:relative;min-height:0;display:grid"><div id="view" tabindex="-1"></div>
@@ -103,7 +103,7 @@ dialog{border:0;border-radius:12px;padding:22px;width:min(420px,92vw);box-shadow
 <h3>Ajouter</h3><ul><li>Texte, rectangle, ellipse, ligne, flèche, crayon, surligneur</li><li>Signature (tracée ou importée), mémorisée sur ce PC</li><li>Filigrane (BROUILLON, CONFIDENTIEL…)</li><li>Formulaires : zones de texte, cases de valeur (bonne réponse = sa valeur, mauvaise = 0), choix unique, total calculé automatiquement</li><li>Reconnaissance de texte (OCR) des scans — version extension</li><li>Effacer une zone et écrire par-dessus (documents scannés)</li></ul>
 <h3>Pages</h3><ul><li>Réordonner, pivoter, supprimer, dupliquer, extraire</li><li>Insérer un autre PDF ou des images, remplir un formulaire</li></ul>
 <h3>Enregistrer</h3><ul><li>Enregistrer, Enregistrer sous, imprimer</li><li>Protéger par mot de passe, ou retirer la protection d'un PDF</li></ul>
-<p class="cp">Version 1.10 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
+<p class="cp">Version 1.11 — © PC Productions.<br>Moteur PDF : MuPDF (Artifex Software, licence AGPL-3.0). Polices Open Sans et Carlito sous licence OFL.</p>
 <form method="dialog" class="row" style="margin-top:4px"><button class="b pri" value="ok">Fermer</button></form></dialog>
 <dialog id="sd"><h2>Signature</h2><div id="slh"><div class="hint">Mes signatures</div><div id="sl"></div></div><div class="hint" style="margin-bottom:6px">Signe avec la souris, le doigt ou un stylet</div><canvas id="sc" width="1250" height="500"></canvas>
 <div class="ln"><button type="button" data-ink="#12295e" class="on" aria-label="Encre bleue"></button><button type="button" data-ink="#111111" aria-label="Encre noire"></button><button type="button" class="b" id="scl">Effacer</button><span class="sp"></span><button type="button" class="b" id="sim">Importer une photo de signature</button></div>
@@ -4210,7 +4210,7 @@ ${clipKeep}`;
   }
   widgets(i) {
     let c = this.page(i);
-    return c.widgets ? c.widgets : c.widgets = c.page.getWidgets().map((w, index) => ({ kind: "widget", index, page: i, bbox: w.getBounds(), type: w.getFieldType(), name: w.getName(), value: w.getValue(), multi: w.isText() && w.isMultiline(), ro: w.isReadOnly(), sum: w.getObject().get("PESum").isArray(), options: w.isChoice() ? w.getOptions() : null, btn: w.getObject().get("PEBtn").isName() ? w.getObject().get("PEBtn").asName() : "", hid: w.getObject().get("F").isNumber() && !!(w.getObject().get("F").asNumber() & 2) })).filter((w) => !w.btn || w.btn === "btn" && !w.hid);
+    return c.widgets ? c.widgets : c.widgets = c.page.getWidgets().map((w, index) => ({ kind: "widget", index, page: i, bbox: w.getBounds(), type: w.getFieldType(), name: w.getName(), value: w.getValue(), multi: w.isText() && w.isMultiline(), ro: w.isReadOnly(), sum: w.getObject().get("PESum").isArray(), options: w.isChoice() ? w.getOptions() : null, combo: w.getObject().get("PECombo").isBoolean(), btn: w.getObject().get("PEBtn").isName() ? w.getObject().get("PEBtn").asName() : "", hid: w.getObject().get("F").isNumber() && !!(w.getObject().get("F").asNumber() & 2) })).filter((w) => !w.btn || w.btn === "btn" && !w.hid);
   }
   setWidget(o, val) {
     let p = this.page(o.page).page, w = p.getWidgets()[o.index];
@@ -4616,6 +4616,48 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
     }
     this.reload(i);
   }
+  /* --- liste déroulante --- */
+  comboOpts(o) {
+    let a = o.get("Opt"), out = [];
+    for (let k = 0; k < a.length; k++) out.push({ v: a.get(k).get(0).asString(), t: a.get(k).get(1).asString() });
+    return out;
+  }
+  putOpts(o, opts) {
+    let used = {}, arr = this.d.newArray();
+    for (let q of opts) {
+      let p = this.d.newArray(), k = used[q.v] = (used[q.v] || 0) + 1;
+      p.push(this.d.newString(k > 1 ? q.v + "_" + k : q.v)), p.push(this.d.newString(q.t)), arr.push(p);
+    }
+    o.put("Opt", arr);
+  }
+  addCombo(i, r, o) {
+    let ref = this.baseWidget(i, r, (a) => {
+      a.put("FT", this.d.newName("Ch")), a.put("Ff", 131072), a.put("T", this.d.newString(o.name)), a.put("PECombo", !0), a.put("DA", this.d.newString(`/Helv ${o.size} Tf 0 g`)), a.put("PESize", o.size), this.putOpts(a, [{ v: "Off", t: "Choisir…" }, ...o.opts]), a.put("V", this.d.newString("Off"));
+    });
+    return this.acro().get("Fields").push(ref), this.reload(i), this.comboAP(ref), this.reload(i), o.name;
+  }
+  /** Dessine la liste avec le texte choisi (et non sa valeur en points) */
+  comboAP(o) {
+    let N = (v) => this.d.newName(v), R = o.get("Rect"), w = Math.abs(R.get(2).asNumber() - R.get(0).asNumber()), h = Math.abs(R.get(3).asNumber() - R.get(1).asNumber()), v = o.get("V").isString() ? o.get("V").asString() : "Off", t = this.comboOpts(o).find((q) => q.v === v)?.t || "", sz = o.get("PESize").isNumber() ? o.get("PESize").asNumber() : 11, s = mkStyle({ font: { lib: "Open Sans", b: !1, i: !1 }, size: sz, rgb: v === "Off" ? [0.4, 0.45, 0.5] : [0, 0, 0], m: LIBM, alpha: 1 }), d = this.d.newDictionary(), res = this.d.newDictionary(), bb = this.d.newArray(), L = this.layout(newBlock(0, 4, h / 2 + sz * 0.36, sz), [{ chars: [...t].map((ch) => ({ ch, s })) }], { width: 1e4 }), base = h / 2 + sz * 0.36, dv = L.glyphs.length ? base - L.glyphs[0].v : 0, gl = L.glyphs.filter((g) => g.font && this.canEmbed(g.font)).map((g) => ({ ...g, v: g.v + dv })), x = w - 10, y = h / 2;
+    [0, 0, w, h].forEach((q) => bb.push(q));
+    let code = `0.12 0.31 0.47 RG 1 w 1 1 1 rg 0.5 0.5 ${w - 1} ${h - 1} re B 0.12 0.31 0.47 rg ${x - 4} ${y + 2} m ${x + 4} ${y + 2} l ${x} ${y - 3} l f ` + (gl.length ? `q 2 1 ${w - 20} ${h - 2} re W n 1 0 0 -1 0 ${h} cm
+${this.emit(res, gl, 0)}Q` : "");
+    this.flushFonts(), d.put("Type", N("XObject")), d.put("Subtype", N("Form")), d.put("BBox", bb), d.put("Resources", res);
+    let ap = this.d.newDictionary();
+    ap.put("N", this.d.addStream(code, d)), o.put("AP", ap);
+  }
+  comboObj(o) {
+    return this.page(o.page).page.getWidgets()[o.index].getObject();
+  }
+  setCombo(o, k) {
+    let b = this.comboObj(o);
+    b.put("V", this.d.newString(this.comboOpts(b)[k].v)), this.comboAP(b), this.reload(o.page), this.recalc();
+  }
+  /** Change la bonne réponse et ses points */
+  setComboGood(o, k, pts) {
+    let b = this.comboObj(o), L = this.comboOpts(b), cur2 = L.findIndex((q) => q.v === b.get("V").asString());
+    this.putOpts(b, L.map((q, j) => ({ t: q.t, v: j ? j === k ? String(pts) : "0" : "Off" }))), b.put("V", this.d.newString(this.comboOpts(b)[Math.max(0, cur2)].v)), this.comboAP(b), this.reload(o.page), this.recalc();
+  }
   /* --- question à choix multiple --- */
   /** Ajoute des champs à tous les totaux du document */
   addSources(names) {
@@ -4642,6 +4684,10 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
       let vs = L.glyphs.map((g) => g.v), us = L.glyphs.map((g) => g.u + g.adv * g.size);
       return { top: Math.min(...vs), bot: Math.max(...vs), right: Math.max(...us) - u };
     }, head = (q.num ? `Question ${nq} : ` : "") + q.text.trim(), ans = q.ans.filter((a) => a.t.trim()), good = ans.filter((a) => a.ok).length, m = put(head, !0, x, y, width, !dry), cy = m.bot + sz * 0.9, wmax = Math.max(...ans.map((a) => put(a.t.trim(), !1, x, y, 1e4).right)), cols = [4, 3, 2].find((c) => ans.length >= c && ans.length % c === 0 && wmax + sz * 2.6 <= width / c) || ([2].find((c) => ans.length > 2 && wmax + sz * 2.6 <= width / c) || 1), cw = width / cols, box = sz * 1.15, names = [], left = Math.round(q.pts * 100), used = 0, bad = ans.length - good, badLeft = left;
+    if (q.list) {
+      let lh = sz * 1.9, lw = Math.min(width, Math.max(90, wmax + 30)), one = m.bot - m.top < 1 && m.right + 12 + lw <= width, ly = one ? m.top - sz * 0.36 - lh / 2 : m.bot + sz * 0.7, lx = one ? x + m.right + 12 : x + 6;
+      return dry || (this.addCombo(i, [lx, ly, Math.min(lx + lw, x + width), ly + lh], { name: `Question ${nq}`, size: sz, opts: ans.map((a) => ({ t: a.t.trim(), v: a.ok ? String(q.pts) : "0" })) }), this.addSources([`Question ${nq}`])), { bottom: ly + lh + sz * 1.6, fits: ly + lh <= Y0 + H2 - 34, missing };
+    }
     for (let r = 0; r < ans.length; r += cols) {
       let bot = cy;
       ans.slice(r, r + cols).forEach((a, c) => {
@@ -4672,8 +4718,9 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
   }
   unanswered() {
     return this.fieldNames().filter((f) => {
-      if (f.ft !== "Btn" || !f.obj.get("Kids").isArray()) return !1;
       let v = f.obj.get("V");
+      if (f.obj.get("PECombo").isBoolean()) return v.asString() === "Off";
+      if (f.ft !== "Btn" || !f.obj.get("Kids").isArray()) return !1;
       return !v.isName() || v.asName() === "Off";
     }).length;
   }
@@ -4733,7 +4780,7 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
       for (let k = 0; k < src.length; k++) L.push(src.get(k).asString());
       sums.push(w.getName()), aa.put("C", act(this.sumJS(L))), o.put("AA", aa);
     }
-    let qs = this.fieldNames().filter((f) => f.ft === "Btn" && f.obj.get("Kids").isArray()).map((f) => f.name), show = `for(var i=0;i<this.numFields;i++){var m=this.getNthFieldName(i);if(m=="Fige"||m=="Corriger"||m.indexOf("Verrou")==0)continue;try{this.getField(m).readonly=true;}catch(e){}}var T=${J(sums)};for(var j=0;j<T.length;j++)this.getField(T[j]).display=display.visible;var V=${J(used)};for(var k=0;k<V.length;k++)this.getField(V[k]).display=display.visible;this.getField("Corriger").display=display.hidden;`;
+    let qs = this.fieldNames().filter((f) => f.obj.get("PECombo").isBoolean() || f.ft === "Btn" && f.obj.get("Kids").isArray()).map((f) => f.name), show = `for(var i=0;i<this.numFields;i++){var m=this.getNthFieldName(i);if(m=="Fige"||m=="Corriger"||m.indexOf("Verrou")==0)continue;try{this.getField(m).readonly=true;}catch(e){}}var T=${J(sums)};for(var j=0;j<T.length;j++)this.getField(T[j]).display=display.visible;var V=${J(used)};for(var k=0;k<V.length;k++)this.getField(V[k]).display=display.visible;this.getField("Corriger").display=display.hidden;`;
     btn = this.corrParts().find((p) => p.kind === "btn"), btn.o.put("A", act(`var Q=${J(qs)},v=0;for(var i=0;i<Q.length;i++){var q=this.getField(Q[i]);var x=q?String(q.value):"";if(x==""||x=="Off"||x=="undefined")v++;}var r=app.alert((v>0?"Il reste "+v+" question(s) sans réponse.\\n":"")+"Corriger maintenant ? Les réponses ne pourront plus être changées.",2,2,"Corriger");if(r==4||r==1){this.getField("Fige").value="1";${show}}`));
     let oa = act(`var g=this.getField("Fige");if(g&&String(g.value)=="1"){${show}}`);
     oa.put("PEBtn", N("open")), root.put("OpenAction", oa), this.showSums(done);
@@ -4754,6 +4801,7 @@ ${s.slice(o.start, o.end)} Q`, rest = applyEdits(s, [{ start: o.start, end: o.en
         let o = w.getObject(), t = w.getFieldType();
         if (o.get("PEBtn").isName() || o.get("PESum").isArray()) continue;
         if (t === "checkbox" || t === "radiobutton") o.put("AS", N("Off")), (t === "radiobutton" && o.get("Parent").isDictionary() ? o.get("Parent") : o).put("V", N("Off"));
+        else if (o.get("PECombo").isBoolean()) o.put("V", this.d.newString("Off")), this.comboAP(o);
         else if (t === "text") w.setTextValue(""), w.update();
       }
       pg.update(), this.reload(i);
@@ -5032,6 +5080,12 @@ async function openDlg() {
     }
   $("fpdf").click();
 }
+$("fpdf").onchange = async (e) => {
+  let f = e.target.files[0];
+  if (!f) return;
+  let d = await read(f);
+  e.target.value = "", load(d, f.name, null);
+};
 async function write(h, data) {
   let w = await h.createWritable();
   await w.write(data), await w.close();
@@ -5680,7 +5734,7 @@ function valuePick(S, el2, cur2, onSet) {
   let i = el2("input", "", S);
   i.type = "number", i.min = "0", i.step = "0.5", i.value = cur2, i.placeholder = "Autre valeur", i.style.marginTop = "6px", i.onchange = () => onSet(i.value === "" ? "1" : i.value);
 }
-var newQ = (n2 = 4) => ({ text: "", ans: Array.from({ length: n2 }, () => ({ t: "", ok: !1 })), pts: 1, num: !0, neg: !1 }), qm = newQ(), qPos = [], lastQ = () => {
+var newQ = (n2 = 4) => ({ text: "", ans: Array.from({ length: n2 }, () => ({ t: "", ok: !1 })), pts: 1, num: !0, neg: !1, list: !1 }), qm = newQ(), qPos = [], lastQ = () => {
   for (; qPos.length && (qPos.at(-1).d !== D || qPos.at(-1).hp > hp || qPos.at(-1).i >= D.count()); ) qPos.pop();
   return qPos.at(-1);
 };
@@ -5689,6 +5743,7 @@ function placeQ(i, x, y, auto) {
   if (!qm.text.trim()) return toast("Tape d'abord la question dans le panneau de droite.");
   if (a.length < 2) return toast("Il faut au moins 2 réponses.");
   if (!a.some((z) => z.ok)) return toast("Coche la bonne réponse (la case à gauche de la réponse).");
+  if (qm.list && a.filter((z) => z.ok).length > 1) return toast("Une liste déroulante n'a qu'une seule bonne réponse : décoche les autres, ou retire l'option liste.");
   let R, more = !1;
   if (auto) for (let k = 0; k < 40; k++) {
     let bot = D.addQuestion(i, x, y, qm, !0).bottom, hit = [...D.widgets(i), ...D.blocks(i, byLine)].filter((o) => o.bbox[3] > y - 9 && o.bbox[1] < bot - 6);
@@ -5707,8 +5762,8 @@ function placeQ(i, x, y, auto) {
     R = D.addQuestion(i, x, y, qm), D.recalc();
   })) return;
   qPos.push({ d: D, hp, i, x, y: R.bottom });
-  let pts = qm.pts, num = qm.num, neg = qm.neg;
-  qm = newQ(qm.ans.length), qm.pts = pts, qm.num = num, qm.neg = neg, more && scrollTo(i), ui(), $("side").querySelector("textarea")?.focus(), toast(R.missing.length ? `Caractères impossibles à écrire : ${[...new Set(R.missing)].join(" ")}` : "Question ajoutée. Tape la suivante, puis « Ajouter à la suite ».");
+  let odd = qm.list ? [...new Set(a.map((z) => z.t).join("").match(/[^ -ÿ€‘’“”–—…•œŒ]/g) || [])].join(" ") : "", pts = qm.pts, num = qm.num, neg = qm.neg, list = qm.list;
+  qm = newQ(qm.ans.length), qm.pts = pts, qm.num = num, qm.neg = neg, qm.list = list, more && scrollTo(i), ui(), $("side").querySelector("textarea")?.focus(), toast(odd ? `Question ajoutée, mais Chrome n'affiche pas ${odd} dans une liste déroulante : écris-le en toutes lettres, ou utilise les cases.` : R.missing.length ? `Caractères impossibles à écrire : ${[...new Set(R.missing)].join(" ")}` : "Question ajoutée. Tape la suivante, puis « Ajouter à la suite ».");
 }
 function nextQ() {
   let l = lastQ();
@@ -5739,14 +5794,18 @@ function qPanel(S, B, lab, hint) {
   l.style.cssText = "display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin-top:12px", n2.type = "checkbox", n2.checked = qm.num, n2.onchange = () => {
     qm.num = n2.checked, ui();
   }, l.append("Écrire « Question n : »");
-  if (good > 1) {
+  let l3 = el("label", "", S), n4 = el("input", "", l3);
+  l3.style.cssText = l.style.cssText, n4.type = "checkbox", n4.checked = qm.list, n4.onchange = () => {
+    qm.list = n4.checked, ui();
+  }, l3.append("En liste déroulante (gagne de la place)");
+  if (good > 1 && !qm.list) {
     let l2 = el("label", "", S), n3 = el("input", "", l2);
     l2.style.cssText = l.style.cssText, n3.type = "checkbox", n3.checked = qm.neg, n3.onchange = () => {
       qm.neg = n3.checked, ui();
     }, l2.append("Une mauvaise case retire des points");
   }
   let c2 = el("div", "col", S);
-  B(c2, "Ajouter à la suite", nextQ, "pri"), hint((good > 1 ? "Plusieurs bonnes réponses : l'élève aura des cases à cocher, et les points sont partagés entre les bonnes. " + (qm.neg ? "Tout cocher donne 0, et une question ne descend jamais sous 0. " : "") : "") + "Ou clique sur la page à l'endroit voulu. Le « Total calculé », s'il existe, compte la question tout seul.");
+  B(c2, "Ajouter à la suite", nextQ, "pri"), hint((good > 1 && !qm.list ? "Plusieurs bonnes réponses : l'élève aura des cases à cocher, et les points sont partagés entre les bonnes. " + (qm.neg ? "Tout cocher donne 0, et une question ne descend jamais sous 0. " : "") : "") + "Ou clique sur la page à l'endroit voulu. Le « Total calculé », s'il existe, compte la question tout seul.");
 }
 function addFieldAt(g, r) {
   let f = opt.field, t = f.type, small = t === "check" || t === "radio";
@@ -6105,11 +6164,15 @@ function side() {
     H("Formulaire");
     let f = opt.field;
     lab("Type de champ");
-    let tg = el("div", "col", S);
-    tg.style.marginTop = "0";
-    for (let [k, t] of Object.entries(FT)) B(tg, t, () => {
-      f.type = k, k === "radio" && (f.group = ""), ui();
-    }, f.type === k ? "on" : "");
+    let tg = el("select", "", S);
+    tg.id = "ftype";
+    for (let [k, t] of Object.entries(FT)) {
+      let q = el("option", "", tg);
+      q.value = k, q.textContent = t;
+    }
+    tg.value = f.type, tg.onchange = () => {
+      f.type = tg.value, f.type === "radio" && (f.group = ""), ui();
+    };
     f.type === "qcm" && qPanel(S, B, lab, hint), f.type === "btn" && hint("Clique sur la page pour poser le bouton (un seul par document, avec un « Total calculé »). La note reste cachée ; quand l'élève clique sur « Corriger », elle apparaît et ses réponses sont figées.");
     if (f.type === "text") {
       let l = el("label", "", S);
@@ -6241,8 +6304,21 @@ function side() {
   }
   if (sel.length && sel.every((o) => o.kind === "widget")) {
     if (H(sel.length > 1 ? `${sel.length} champs` : "Champ de formulaire"), only) {
-      let tn = only.btn ? "Bouton Corriger" : only.sum ? "Total calculé" : { text: "Zone de texte", checkbox: "Case de valeur", radiobutton: "Choix unique" }[only.type] || only.type;
-      hint(`${tn} — nom : ${only.name}`), only.value && only.value !== "Off" && !(only.sum && D.resultLock()) && hint("Valeur : " + only.value), only.sum && D.resultLock() && hint("Résultat caché par mot de passe.");
+      let tn = only.combo ? "Liste déroulante" : only.btn ? "Bouton Corriger" : only.sum ? "Total calculé" : { text: "Zone de texte", checkbox: "Case de valeur", radiobutton: "Choix unique" }[only.type] || only.type;
+      hint(`${tn} — nom : ${only.name}`), only.value && only.value !== "Off" && !only.combo && !(only.sum && D.resultLock()) && hint("Valeur : " + only.value), only.sum && D.resultLock() && hint("Résultat caché par mot de passe.");
+    }
+    if (only && only.combo) {
+      let L = D.comboOpts(D.comboObj(only)), g = L.findIndex((q, k) => k && parseFloat(q.v) > 0), pts = g > 0 ? parseFloat(L[g].v) : 1, set = (k, p) => {
+        let o = only, bb = o.bbox;
+        run(o.page, () => D.setComboGood(o, k, p)) && reselect(o.page, ["widget"], [bb]);
+      };
+      lab("Bonne réponse");
+      let s2 = el("select", "", S);
+      L.forEach((q, k) => {
+        if (!k) return;
+        let z = el("option", "", s2);
+        z.value = k, z.textContent = q.t;
+      }), s2.value = g, s2.onchange = () => set(+s2.value, pts), lab("Points"), valuePick(S, el, pts, (v) => set(g, parseFloat(v) || 0));
     }
     if (only && (only.type === "checkbox" || only.type === "radiobutton")) {
       let ex = D.getExport(only) || "0", pts = parseFloat(ex.replace(/_\d+$/, "")) || 0, ok = pts > 0, set = (good, p) => {
@@ -6338,8 +6414,20 @@ async function uncorr() {
   }
   run(null, () => D.correct(!1)) && toast("Copie débloquée : les réponses sont modifiables, la note est de nouveau cachée.");
 }
+function pickCombo(o) {
+  let L = D.comboOpts(D.comboObj(o)), d = el("dialog", "", document.body);
+  el("p", "", d).textContent = o.name + " : choisis la réponse";
+  let c = el("div", "col", d);
+  L.forEach((q, k) => {
+    let b = el("button", "b" + (q.v === o.value ? " on" : ""), c);
+    b.textContent = k ? q.t : "(aucune réponse)", b.onclick = () => {
+      d.close(), run(o.page, () => D.setCombo(o, k));
+    };
+  }), d.onclose = () => d.remove(), d.onclick = (e) => e.target === d && d.close(), d.showModal();
+}
 async function widget(o) {
   if (o.btn) return corrCopy();
+  if (o.combo && !o.ro) return pickCombo(o);
   if (o.sum) return toast("Ce total se calcule tout seul.");
   if (o.ro) return toast("Ce champ est en lecture seule.");
   if (o.type === "checkbox" || o.type === "radiobutton") return run(o.page, () => D.setWidget(o));
